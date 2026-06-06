@@ -1,51 +1,78 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import './App.css';
+import { ConfigProvider, theme } from 'antd';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { EtherCATProvider } from './contexts/EtherCATContext';
+import AppLayout from './components/layout/AppLayout';
+import DashboardPage from './pages/DashboardPage';
+import TopologyPage from './pages/TopologyPage';
+import SlaveListPage from './pages/SlaveListPage';
+import SlaveDetailPage from './pages/SlaveDetailPage';
+import MonitorPage from './pages/MonitorPage';
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+const themeConfig = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: '#4f7cff',
+    colorInfo: '#4f7cff',
+    colorSuccess: '#36b37e',
+    colorWarning: '#ffab00',
+    colorError: '#ff5630',
+    borderRadius: 8,
+    fontFamily:
+      '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    fontSize: 14,
+    colorBgContainer: '#1a1a2e',
+    colorBgElevated: '#1e1e36',
+    colorBgLayout: '#0f0f1e',
+    colorBorderSecondary: '#2a2a4a',
+    colorBorder: '#2a2a4a',
+  },
+  components: {
+    Layout: {
+      siderBg: '#12122a',
+      headerBg: '#16162e',
+    },
+    Menu: {
+      darkItemBg: '#12122a',
+      darkItemSelectedBg: 'rgba(79, 124, 255, 0.2)',
+      darkItemHoverBg: 'rgba(79, 124, 255, 0.1)',
+    },
+    Card: {
+      colorBgContainer: '#1a1a2e',
+    },
+    Table: {
+      colorBgContainer: '#1a1a2e',
+      headerBg: '#1e1e36',
+      rowHoverBg: 'rgba(79, 124, 255, 0.08)',
+    },
+    Input: {
+      colorBgContainer: '#1e1e36',
+    },
+    Select: {
+      colorBgContainer: '#1e1e36',
+      optionSelectedBg: 'rgba(79, 124, 255, 0.2)',
+    },
+    InputNumber: {
+      colorBgContainer: '#1e1e36',
+    },
+  },
+};
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
-
+export default function App() {
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+    <ConfigProvider theme={themeConfig}>
+      <EtherCATProvider>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/topology" element={<TopologyPage />} />
+            <Route path="/slaves" element={<SlaveListPage />} />
+            <Route path="/slaves/:id" element={<SlaveDetailPage />} />
+            <Route path="/monitor" element={<MonitorPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </EtherCATProvider>
+    </ConfigProvider>
   );
 }
-
-export default App;
