@@ -44,6 +44,18 @@ test:
 run:
     cd src-tauri && RUST_LOG=debug cargo run
 
+# 运行例程
+example-run name:
+    cd src-tauri && RUST_LOG=debug cargo run --example {{ name }}
+
+# 检查例程
+example-check name:
+    cd src-tauri && RUST_LOG=debug cargo --example {{ name }}
+
+# 检查例程
+example-clippy name:
+    cd src-tauri && RUST_LOG=debug cargo clippy --example {{ name }}
+
 # 前端 TypeScript 类型检查
 typecheck:
     npx tsc --noEmit
