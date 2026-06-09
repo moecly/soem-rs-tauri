@@ -11,7 +11,7 @@ fn main() -> Result<()> {
         .with_line_number(true)
         .init();
 
-    let adapters = EtherCATMaster::find_adapters();
+    let adapters = EtherCATMaster::list_adapters();
     if adapters.is_empty() {
         info!("adapters is empty");
     } else {

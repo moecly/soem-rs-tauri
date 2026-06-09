@@ -9,13 +9,175 @@ use crate::soem::ffi::{
 
 use super::ffi;
 use color_eyre::{eyre::bail, Result};
+use serde::{Deserialize, Serialize};
 use std::ffi::{c_void, CStr, CString};
 use tracing::info;
 
-#[derive(Debug)]
+// ---- 枚举 ----
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum ALState {
+    INIT,
+    PREOP,
+    SAFEOP,
+    OP,
+    BOOT,
+    ERROR,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum PdoDirection {
+    RxPdo,
+    TxPdo,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum SdoAccess {
+    #[serde(rename = "ro")]
+    ReadOnly,
+    #[serde(rename = "wo")]
+    WriteOnly,
+    #[serde(rename = "rw")]
+    ReadWrite,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum NodeType {
+    Master,
+    Slave,
+}
+
+// ---- 结构体 ----
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct EcAdapter {
     pub name: String,
     pub desc: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SlaveIdentity {
+    pub vendor_id: u32,
+    pub product_code: u32,
+    pub revision_number: u32,
+    pub serial_number: u32,
+    pub vendor_name: String,
+    pub product_name: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PdoEntry {
+    pub index: u16,
+    pub sub_index: u8,
+    pub name: String,
+    pub data_type: String,
+    pub bit_length: u8,
+    pub value: serde_json::Value,
+    pub direction: PdoDirection,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SdoEntry {
+    pub index: u16,
+    pub sub_index: u8,
+    pub name: String,
+    pub data_type: String,
+    pub access: SdoAccess,
+    pub value: serde_json::Value,
+    pub default_value: serde_json::Value,
+    pub min_value: i64,
+    pub max_value: i64,
+    pub description: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct PdoGroup {
+    pub rx: Vec<PdoEntry>,
+    pub tx: Vec<PdoEntry>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SlaveDevice {
+    pub id: u16,
+    pub name: String,
+    pub identity: SlaveIdentity,
+    pub al_state: ALState,
+    pub prev_state: ALState,
+    pub configured: bool,
+    pub online: bool,
+    pub error_code: u32,
+    pub pdos: PdoGroup,
+    pub sdos: Vec<SdoEntry>,
+    pub ports: u8,
+    pub input_bytes: u32,
+    pub output_bytes: u32,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TopologyLink {
+    pub from: String,
+    pub to: String,
+    pub port_from: u8,
+    pub port_to: u8,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TopologyNode {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub node_type: NodeType,
+    pub label: String,
+    pub slave_id: Option<u16>,
+    pub ports: u8,
+    pub active_ports: Vec<u8>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkTopology {
+    pub nodes: Vec<TopologyNode>,
+    pub links: Vec<TopologyLink>,
+    pub is_linear: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RealtimeDataPoint {
+    pub timestamp: u64,
+    pub value: f64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct RealtimeSeries {
+    pub slave_id: u16,
+    pub entry_name: String,
+    pub pdo_index: u16,
+    pub sub_index: u8,
+    pub unit: String,
+    pub data: Vec<RealtimeDataPoint>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkStatus {
+    pub connected: bool,
+    pub interface_name: String,
+    pub slave_count: u16,
+    pub cycle_time_us: u32,
+    pub operational_slaves: u16,
+    pub safe_op_slaves: u16,
+    pub pre_op_slaves: u16,
+    pub init_slaves: u16,
+    pub error_slaves: u16,
+    pub scan_timestamp: String,
 }
 
 #[allow(dead_code)]
@@ -71,7 +233,7 @@ impl EtherCATMaster {
         Ok(()) */
     }
 
-    pub fn find_adapters() -> Vec<EcAdapter> {
+    pub fn list_adapters() -> Vec<EcAdapter> {
         let mut result = Vec::new();
         let mut adapters = unsafe { ec_find_adapters() };
         if adapters.is_null() {

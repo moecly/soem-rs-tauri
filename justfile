@@ -50,7 +50,7 @@ example-run name:
 
 # 检查例程
 example-check name:
-    cd src-tauri && RUST_LOG=debug cargo --example {{ name }}
+    cd src-tauri && RUST_LOG=debug cargo check --example {{ name }}
 
 # 检查例程
 example-clippy name:
